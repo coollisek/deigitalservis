@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIGITAL SERVIS | Interactive Hardware</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@900&family=JetBrains+Mono:wght@300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #000000;
+            --text: #ffffff;
+            --text-dim: rgba(255,255,255,0.7);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 0; }
+        
+        /* --- 3D POZADÍ --- */
+        .background-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -5; background: #000; overflow: hidden; }
+        .mesh {
+            position: absolute; width: 150%; height: 150%; top: -25%; left: -25%;
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(40, 40, 40, 0.4) 0, transparent 40%),
+                radial-gradient(at 80% 10%, rgba(60, 60, 60, 0.3) 0, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(20, 20, 20, 0.5) 0, transparent 60%);
+            filter: blur(60px); animation: move 25s infinite alternate ease-in-out;
+        }
+        @keyframes move { 0% { transform: rotate(0deg) scale(1); } 100% { transform: rotate(8deg) scale(1.1); } }
+        .motherboard-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=2048&auto=format&fit=crop');
+            background-size: cover; background-position: center; z-index: -4; opacity: 0.12; filter: grayscale(100%) brightness(0.4);
+        }
+
+        /* --- NAVIGACE --- */
+        nav {
+            position: fixed; top: 0; width: 100%; z-index: 1000;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.5rem 5%; background: rgba(0,0,0,0.6); backdrop-filter: blur(30px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .logo { font-weight: 900; letter-spacing: 5px; font-size: 0.8rem; display: flex; align-items: center; gap: 10px; }
+        .status-dot { width: 8px; height: 8px; background: #00ff00; border-radius: 50%; box-shadow: 0 0 10px #00ff00; }
+
+        /* --- HERO 3D NÁPIS --- */
+        .section-3d { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 100px 5%; opacity: 0; transform: translateY(30px); transition: all 1.2s var(--ease); }
+        .section-3d.active { opacity: 1; transform: translateY(0); }
+
+        .hero h1 { 
+            font-size: clamp(3.5rem, 16vw, 12.5rem); 
+            font-weight: 900; line-height: 0.8; letter-spacing: -10px; 
+            text-transform: uppercase; position: relative; text-align: center;
+            user-select: none;
+            color: #333;
+            transform: skew(-2deg) rotateY(10deg);
+            text-shadow: 
+                0 1px 0 #fff, 0 2px 0 #fff, 0 3px 0 #fff, 
+                0 4px 0 #bbb, 0 5px 0 #bbb, 0 6px 0 #bbb, 0 7px 0 #bbb, 
+                0 8px 0 #888, 0 9px 0 #777, 0 10px 0 #666, 
+                0 15px 30px rgba(0,0,0,1);
+            background: linear-gradient(110deg, #333 30%, #fff 48%, #fff 52%, #333 70%);
+            background-size: 200% 100%;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: shine 12s linear infinite;
+        }
+        @keyframes shine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* --- KARTY --- */
+        .services-container {
+            width: 100%; max-width: 1200px; display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 30px;
+            perspective: 2000px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(40px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 40px;
+            padding: 4rem 2.5rem; text-align: center;
+            transition: transform 0.1s ease-out, border-color 0.4s ease;
+            transform-style: preserve-3d; cursor: pointer;
+        }
+        .glass-card:hover { border-color: rgba(255,255,255,0.4); }
+        .icon-wrap {
+            width: 90px; height: 90px; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 2.5rem; transition: transform 0.5s var(--ease);
+            transform: translateZ(20px);
+        }
+        .glass-card:hover .icon-wrap { transform: translateZ(60px) scale(1.1); box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+        .glass-card i { font-size: 2.5rem; color: #fff; }
+        .glass-card h2 { transform: translateZ(30px); font-size: 2rem; margin-bottom: 1rem; color: #fff; }
+        .glass-card p { transform: translateZ(10px); color: var(--text-dim); line-height: 1.6; }
+
+        /* --- KONTAKTNÍ FORMULÁŘ - OPRAVA ČITELNOSTI --- */
+        .booking-ui {
+            background: rgba(15, 15, 15, 0.85); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 40px; padding: 4rem; width: 100%; max-width: 950px;
+            display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 4rem; backdrop-filter: blur(60px);
+        }
+        .form-info h2 { 
+            font-size: 3.5rem; letter-spacing: -3px; line-height: 0.9; color: #ffffff !important; 
+            text-transform: uppercase; margin-bottom: 1rem; opacity: 1;
+        }
+        .form-info p { color: #ffffff; font-size: 1.1rem; line-height: 1.5; opacity: 0.8; }
+
+        input, select, textarea {
+            width: 100%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 16px; padding: 1.3rem; color: #ffffff !important; margin-bottom: 15px; outline: none; font-size: 1rem;
+        }
+
+        /* OPRAVA SEZNAMU MOŽNOSTÍ (SELECT) */
+        select option {
+            background-color: #111 !important;
+            color: #ffffff !important;
+            padding: 10px;
+        }
+
+        input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.5); }
+        input:focus, select:focus, textarea:focus { border-color: #ffffff; background: rgba(255,255,255,0.15); }
+
+        .btn-submit {
+            width: 100%; background: #ffffff; color: #000000; padding: 1.4rem; border-radius: 18px;
+            font-weight: 900; border: none; cursor: pointer; transition: 0.4s; text-transform: uppercase; letter-spacing: 2px;
+        }
+        .btn-submit:hover { transform: scale(1.02); box-shadow: 0 20px 50px rgba(255,255,255,0.3); }
+
+        footer { padding: 80px 5%; text-align: center; opacity: 0.5; font-size: 0.7rem; letter-spacing: 5px; color: #fff; }
+
+        @media (max-width: 900px) { .booking-ui { grid-template-columns: 1fr; padding: 2.5rem; gap: 2rem; } }
+    </style>
+</head>
+<body>
+
+    <div class="background-container"><div class="mesh"></div></div>
+    <div class="motherboard-bg"></div>
+
+    <nav>
+        <div class="logo"><div class="status-dot"></div> DIGITAL SERVIS <span style="opacity:0.3; margin-left:10px;">V.2.0</span></div>
+        <div style="font-family:'JetBrains Mono'; font-size: 10px; color:#fff;">UI_STABLE_READY</div>
+    </nav>
+
+    <main>
+        <section class="section-3d active hero">
+            <div style="text-align: center;">
+                <h1>DIGITAL<br>SERVIS.</h1>
+                <p style="letter-spacing: 8px; color: var(--text-dim); text-transform: uppercase; font-size: 0.9rem;">Precizní HW servis & FRP Bypass</p>
+            </div>
+        </section>
+
+        <section class="section-3d" id="servis">
+            <div class="services-container">
+                <div class="glass-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)">
+                    <div class="icon-wrap"><i class="fas fa-microchip"></i></div>
+                    <h2>GPU Repaste</h2>
+                    <p>Obnova chlazení grafických karet pro maximální výkon bez přehřívání.</p>
+                </div>
+                <div class="glass-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)">
+                    <div class="icon-wrap"><i class="fas fa-desktop"></i></div>
+                    <h2>PC Sestavy</h2>
+                    <p>Stavba herních děl na míru s precizním cable managementem.</p>
+                </div>
+                <div class="glass-card" onmousemove="tilt(event, this)" onmouseleave="resetTilt(this)">
+                    <div class="icon-wrap"><i class="fas fa-unlock-alt"></i></div>
+                    <h2>FRP Bypass</h2>
+                    <p>Softwarové odblokování Google účtů u mobilních zařízení.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-3d" id="rezervace">
+            <div class="booking-ui">
+                <div class="form-info">
+                    <h2>Máte<br>dotaz?</h2>
+                    <p>Ozvěte se nám obratem přes WhatsApp. Vyřešíme váš problém rychle a profesionálně.</p>
+                </div>
+                <form onsubmit="poslatNaWhatsapp(event)">
+                    <input type="text" id="jmeno" placeholder="Vaše jméno" required>
+                    <input type="tel" id="telefon" placeholder="Telefonní číslo" required>
+                    <select id="sluzba" required>
+                        <option value="" disabled selected style="color: rgba(255,255,255,0.5);">Zvolte službu</option>
+                        <option value="GPU">Servis grafické karty</option>
+                        <option value="PC">Stavba / Upgrade PC</option>
+                        <option value="FRP">FRP Bypass (Google účet)</option>
+                    </select>
+                    <textarea id="popis" rows="3" placeholder="Popis problému nebo model zařízení..."></textarea>
+                    <button type="submit" class="btn-submit">Odeslat na WhatsApp <i class="fab fa-whatsapp"></i></button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer>DIGITAL SERVIS 2026 // PRECISION HARDWARE WORKSHOP</footer>
+
+    <script>
+        function tilt(e, card) {
+            const cardRect = card.getBoundingClientRect();
+            const x = e.clientX - cardRect.left;
+            const y = e.clientY - cardRect.top;
+            const centerX = cardRect.width / 2;
+            const centerY = cardRect.height / 2;
+            const rotateX = (centerY - y) / 10;
+            const rotateY = (x - centerX) / 10;
+            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-10px)`;
+        }
+
+        function resetTilt(card) {
+            card.style.transform = `rotateX(0deg) rotateY(0deg) translateY(0px)`;
+        }
+
+        function poslatNaWhatsapp(event) {
+            event.preventDefault();
+            const mojeCislo = "420602336211";
+            const jmeno = document.getElementById('jmeno').value;
+            const kontakt = document.getElementById('telefon').value;
+            const sluzba = document.getElementById('sluzba').value;
+            const popis = document.getElementById('popis').value;
+            const text = `*Poptávka - Digital Servis*%0A*Jméno:* ${jmeno}%0A*Kontakt:* ${kontakt}%0A*Služba:* ${sluzba}%0A*Popis:* ${popis}`;
+            window.open(`https://wa.me/${mojeCislo}?text=${text}`, '_blank');
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('active'); });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.section-3d').forEach(s => observer.observe(s));
+    </script>
+</body>
+</html>
